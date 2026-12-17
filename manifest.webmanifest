@@ -1,0 +1,19 @@
+
+{
+  "name": "Cosa mangiamo?",
+  "short_name": "Cosa mangiamo?",
+  "description": "Il tuo diario alimentare personale",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f1",
+  "theme_color": "#527d60",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
