@@ -1,5 +1,5 @@
 
-<!-- FILE: index.html -->
+
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -9,320 +9,405 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cosa mangiamo?">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon.svg">
 <title>Cosa mangiamo?</title>
 <style>
-:root {
-  --green:#527d60;
-  --dark:#31533b;
-  --bg:#f4f6f1;
-  --white:#fff;
-}
-* {box-sizing:border-box}
-body {
-  margin:0;
-  background:var(--bg);
-  color:#303a32;
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-}
-header {
-  background:var(--green);
-  color:white;
-  padding:35px 22px 27px;
-  border-radius:0 0 25px 25px;
-}
-header h1 {margin:0;font-size:29px}
-header p {margin:7px 0 0;opacity:.9}
-main {max-width:650px;margin:auto;padding:17px}
-.card {
-  background:white;
-  border-radius:17px;
-  padding:19px;
-  margin-bottom:16px;
-  box-shadow:0 3px 12px #253c2510;
-}
-h2 {font-size:19px;margin:0 0 14px}
-input,select {
-  width:100%;
-  padding:13px;
-  border:1px solid #dce3da;
-  border-radius:10px;
-  background:white;
-  font-size:16px;
-  margin:5px 0 10px;
-}
-button {
-  background:var(--green);
-  color:white;
-  border:0;
-  padding:12px 16px;
-  border-radius:10px;
-  font-size:15px;
-  font-weight:600;
-  cursor:pointer;
-}
-button.secondary {background:#e8efe7;color:var(--dark)}
-button.delete {background:#f8e9e6;color:#a3473b}
-button:active {opacity:.8}
-.full {width:100%}
-.meal {
-  background:#edf4ec;
-  border-radius:13px;
-  padding:15px;
-  margin-top:12px;
-}
-.meal h3 {margin:0 0 10px;color:var(--dark)}
-.meal ul {padding-left:22px}
-.foodrow {
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  border-bottom:1px solid #eee;
-  padding:10px 0;
-}
-.foodrow:last-child {border:0}
-.foodrow small {color:#777}
-.empty {color:#818981;font-size:14px}
-.actions {display:flex;gap:8px;flex-wrap:wrap}
-.actions button {flex:1}
-.date {color:#718071;font-size:14px}
-footer {text-align:center;color:#8a9389;font-size:12px;padding:12px 0 30px}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f1;color:#303a32;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:#527d60;color:white;padding:28px 20px;border-radius:0 0 23px 23px}
+header h1{margin:0;font-size:28px}
+header p{margin:7px 0 0}
+main{max-width:620px;margin:auto;padding:16px}
+.card{background:white;border-radius:17px;padding:19px;margin-bottom:16px;box-shadow:0 3px 12px #253c2510}
+h2{font-size:19px;margin:0 0 14px}
+input,select{width:100%;padding:13px;border:1px solid #dce3da;border-radius:10px;font-size:16px;margin:5px 0 10px;background:white}
+button{background:#527d60;color:white;border:0;padding:12px 16px;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5}
+.full{width:100%}
+.secondary{background:#e8efe7;color:#31533b}
+.danger{background:#f8e9e6;color:#a3473b}
+.meal{background:#edf4ec;padding:15px;border-radius:13px;margin-top:12px}
+.meal h3{margin:0 0 10px;color:#31533b}
+.foodrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eee}
+.foodrow:last-child{border:0}
+.muted{color:#818981;font-size:14px}
+#status{font-size:13px;color:#527d60;margin-top:10px}
+#error{color:#a3473b;font-size:14px;white-space:pre-wrap}
+.hidden{display:none!important}
+.entry{padding:10px 0;border-bottom:1px solid #eee}
+footer{text-align:center;color:#8a9389;font-size:12px;padding:15px}
 </style>
 </head>
 <body>
 <header>
-  <h1>🥑 Cosa mangiamo?</h1>
-  <p>Database per sapere cosa si mangia per Serena</p>
+<h1>🥑 Cosa mangiamo?</h1>
+<p>La nostra cucina, le nostre idee ❤️</p>
 </header>
 
 <main>
+<section class="card" id="login">
+<h2>🔐 Accedi alla vostra dispensa</h2>
+<p class="muted">Accedi con il tuo account personale.</p>
+<input id="email" type="email" placeholder="La tua email" autocomplete="username">
+<input id="password" type="password" placeholder="La tua password" autocomplete="current-password">
+<button class="full" id="loginBtn">Accedi</button>
+<p id="error"></p>
+</section>
+
+<div id="app" class="hidden">
 <section class="card">
-  <h2>🎲 Cosa mangiamo oggi?</h2>
-  <p class="date" id="today"></p>
-  <button class="full" onclick="generate()">Suggerisci pranzo e cena</button>
-  <div id="suggestions"></div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+<div>
+<h2 style="margin-bottom:4px">La nostra dispensa 🧺</h2>
+<div class="muted" id="account"></div>
+</div>
+<button class="secondary" id="logoutBtn">Esci</button>
+</div>
+<div id="status">Connessione in corso...</div>
 </section>
 
 <section class="card">
-  <h2>🧺 La mia dispensa</h2>
-  <input id="foodName" placeholder="Inserisci un prodotto...">
-  <select id="foodType">
-    <option value="entrambi">Disponibile per pranzo e cena</option>
-    <option value="pranzo">Solo pranzo</option>
-    <option value="cena">Solo cena</option>
-  </select>
-  <button class="full" onclick="addFood()">+ Aggiungi prodotto</button>
-  <div id="foodList" style="margin-top:12px"></div>
+<h2>➕ Aggiungi un prodotto</h2>
+<input id="foodName" placeholder="Nome alimento">
+<select id="foodType">
+<option value="entrambi">Pranzo e cena</option>
+<option value="pranzo">Solo pranzo</option>
+<option value="cena">Solo cena</option>
+</select>
+<button class="full" id="addBtn">Aggiungi alla dispensa</button>
+<p id="foodError" class="muted"></p>
 </section>
 
 <section class="card">
-  <h2>📔 Il mio diario</h2>
-  <div id="diary"></div>
+<h2>🧺 I nostri prodotti</h2>
+<div id="foodList"></div>
 </section>
 
 <section class="card">
-  <h2>📚 Storico</h2>
-  <div id="history"></div>
+<h2>🎲 Cosa mangiamo oggi?</h2>
+<p class="muted" id="today"></p>
+<button class="full" id="generateBtn">Suggerisci pranzo e cena</button>
+<div id="suggestions"></div>
 </section>
 
-<footer>Cosa mangiamo? · Il tuo diario in cucina ❤️</footer>
+<section class="card">
+<h2>📔 Il nostro diario</h2>
+<div id="diary"></div>
+</section>
+
+<section class="card">
+<h2>📚 Storico condiviso</h2>
+<div id="history"></div>
+</section>
+</div>
 </main>
 
+<footer>Cosa mangiamo? · La nostra dispensa condivisa</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL = "https://wtrthygybgvfiexoorrj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_dH6Z-KS8trSf16jN-e6HAw_isTqbm8I";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
 const $ = id => document.getElementById(id);
-const read = (key, fallback) => {
-  try { return JSON.parse(localStorage.getItem(key)) || fallback; }
-  catch { return fallback; }
-};
-
-let foods = read("cm_foods", []);
-let history = read("cm_history", []);
+let householdId = null;
+let foods = [];
+let history = [];
 let suggestions = {};
+let refreshTimer = null;
+let loading = false;
 
-function save() {
-  localStorage.setItem("cm_foods", JSON.stringify(foods));
-  localStorage.setItem("cm_history", JSON.stringify(history));
-}
-
-function todayKey() {
+function todayKey(){
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 }
 
-function dateLabel(key) {
-  return new Date(key + "T12:00:00").toLocaleDateString("it-IT", {
-    weekday:"long", day:"numeric", month:"long", year:"numeric"
+function dateLabel(key){
+  return new Date(key+"T12:00:00").toLocaleDateString("it-IT",{
+    weekday:"long",day:"numeric",month:"long",year:"numeric"
   });
 }
 
-function addFood() {
-  const name = $("foodName").value.trim();
-  if (!name) return alert("Scrivi il nome di un prodotto.");
-  if (foods.some(f => f.name.toLowerCase() === name.toLowerCase()))
-    return alert("Questo prodotto è già presente.");
-
-  foods.push({id:Date.now()+Math.random(),name,type:$("foodType").value});
-  $("foodName").value = "";
-  save();
-  render();
+function showError(message, target="error"){
+  $(target).textContent = message || "";
 }
 
-function removeFood(id) {
-  foods = foods.filter(f => f.id !== id);
-  save();
-  render();
+function setStatus(message){
+  $("status").textContent = message;
 }
 
-function renderFoods() {
-  const list = $("foodList");
-  list.replaceChildren();
+function showApp(user){
+  $("login").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("account").textContent = user.email;
+}
 
-  if (!foods.length) {
-    list.innerHTML = '<p class="empty">La tua dispensa è ancora vuota. Aggiungi i tuoi primi prodotti!</p>';
+function showLogin(){
+  $("app").classList.add("hidden");
+  $("login").classList.remove("hidden");
+  clearInterval(refreshTimer);
+  refreshTimer = null;
+}
+
+async function login(){
+  showError("");
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  if(!email || !password){
+    showError("Inserisci email e password.");
     return;
   }
+  $("loginBtn").disabled = true;
+  try{
+    const {error} = await db.auth.signInWithPassword({email,password});
+    if(error) throw error;
+  }catch(e){
+    showError("Accesso non riuscito: "+e.message);
+  }finally{
+    $("loginBtn").disabled = false;
+  }
+}
 
-  foods.forEach(f => {
-    const row = document.createElement("div");
-    row.className = "foodrow";
-    const info = document.createElement("div");
-    const name = document.createElement("strong");
-    name.textContent = f.name;
-    const small = document.createElement("small");
-    small.textContent = " · " + (f.type === "entrambi" ? "Pranzo e cena" : f.type);
-    info.append(name,small);
+async function logout(){
+  await db.auth.signOut();
+  householdId = null;
+  foods = [];
+  history = [];
+  showLogin();
+}
 
-    const btn = document.createElement("button");
-    btn.className = "delete";
-    btn.textContent = "Elimina";
-    btn.onclick = () => removeFood(f.id);
-    row.append(info,btn);
+async function loadData(){
+  if(loading || !householdId) return;
+  loading = true;
+  try{
+    const [f,m] = await Promise.all([
+      db.from("foods").select("*").eq("household_id",householdId).order("created_at"),
+      db.from("meals").select("*").eq("household_id",householdId).order("meal_date",{ascending:false})
+    ]);
+    if(f.error) throw f.error;
+    if(m.error) throw m.error;
+
+    foods = f.data || [];
+    history = m.data || [];
+    render();
+    setStatus("✓ Dispensa sincronizzata");
+  }catch(e){
+    setStatus("Errore di sincronizzazione: "+e.message);
+  }finally{
+    loading = false;
+  }
+}
+
+async function startApp(user){
+  showApp(user);
+  setStatus("Collegamento alla dispensa...");
+  try{
+    const {data:members,error} = await db
+      .from("household_members")
+      .select("household_id")
+      .eq("user_id",user.id);
+
+    if(error) throw error;
+    if(!members || !members.length)
+      throw new Error("Questo account non risulta associato a una dispensa.");
+
+    householdId = members[0].household_id;
+    await loadData();
+
+    clearInterval(refreshTimer);
+    refreshTimer = setInterval(loadData,8000);
+  }catch(e){
+    setStatus("Attenzione: "+e.message);
+  }
+}
+
+async function addFood(){
+  const name = $("foodName").value.trim();
+  if(!name) return showError("Inserisci un prodotto.","foodError");
+  if(foods.some(f=>f.name.toLowerCase()===name.toLowerCase()))
+    return showError("Questo prodotto è già presente.","foodError");
+
+  $("addBtn").disabled = true;
+  try{
+    const {error} = await db.from("foods").insert({
+      household_id:householdId,
+      name,
+      availability:$("foodType").value
+    });
+    if(error) throw error;
+    $("foodName").value="";
+    showError("Prodotto aggiunto!","foodError");
+    await loadData();
+  }catch(e){
+    showError("Errore: "+e.message,"foodError");
+  }finally{
+    $("addBtn").disabled = false;
+  }
+}
+
+async function deleteFood(id){
+  if(!confirm("Vuoi eliminare questo prodotto dalla dispensa condivisa?")) return;
+  const {error} = await db.from("foods").delete().eq("id",id).eq("household_id",householdId);
+  if(error) alert("Errore: "+error.message);
+  else await loadData();
+}
+
+function renderFoods(){
+  const list=$("foodList");
+  list.replaceChildren();
+  if(!foods.length){
+    list.textContent="La dispensa è vuota. Aggiungete i vostri primi prodotti!";
+    list.className="muted";
+    return;
+  }
+  list.className="";
+  foods.forEach(f=>{
+    const row=document.createElement("div");
+    row.className="foodrow";
+    const name=document.createElement("span");
+    name.textContent=f.name+" · "+(f.availability==="entrambi"?"Pranzo e cena":f.availability);
+    const btn=document.createElement("button");
+    btn.className="danger";
+    btn.textContent="Elimina";
+    btn.onclick=()=>deleteFood(f.id);
+    row.append(name,btn);
     list.append(row);
   });
 }
 
-function pick(type) {
-  const available = foods.filter(f => f.type === type || f.type === "entrambi");
-  if (!available.length) return [];
-  const shuffled = [...available].sort(() => Math.random() - .5);
-  return shuffled.slice(0, Math.min(3, shuffled.length));
+function pick(type){
+  const available=foods.filter(f=>f.availability===type||f.availability==="entrambi");
+  const shuffled=[...available];
+  for(let i=shuffled.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
+  }
+  return shuffled.slice(0,Math.min(3,shuffled.length));
 }
 
-function generate() {
-  suggestions = {pranzo:pick("pranzo"), cena:pick("cena")};
+function generate(){
+  suggestions={pranzo:pick("pranzo"),cena:pick("cena")};
   renderSuggestions();
 }
 
-function renderSuggestions() {
-  const output = $("suggestions");
+function renderSuggestions(){
+  const output=$("suggestions");
   output.replaceChildren();
 
-  ["pranzo","cena"].forEach(type => {
-    const items = suggestions[type] || [];
-    const box = document.createElement("div");
-    box.className = "meal";
+  ["pranzo","cena"].forEach(type=>{
+    const items=suggestions[type]||[];
+    const box=document.createElement("div");
+    box.className="meal";
+    const h=document.createElement("h3");
+    h.textContent=type==="pranzo"?"☀️ Pranzo":"🌙 Cena";
+    box.append(h);
 
-    const title = document.createElement("h3");
-    title.textContent = type === "pranzo" ? "☀️ Pranzo" : "🌙 Cena";
-    box.append(title);
-
-    if (!items.length) {
-      const p = document.createElement("p");
-      p.className = "empty";
-      p.textContent = "Aggiungi prodotti disponibili per questo pasto.";
+    if(!items.length){
+      const p=document.createElement("p");
+      p.className="muted";
+      p.textContent="Non ci sono ancora prodotti per questo pasto.";
       box.append(p);
-    } else {
-      const ul = document.createElement("ul");
-      items.forEach(f => {
-        const li = document.createElement("li");
-        li.textContent = f.name;
+    }else{
+      const ul=document.createElement("ul");
+      items.forEach(f=>{
+        const li=document.createElement("li");
+        li.textContent=f.name;
         ul.append(li);
       });
       box.append(ul);
-
-      const register = document.createElement("button");
-      register.textContent = "Ho mangiato questo!";
-      register.onclick = () => registerMeal(type);
-      box.append(register);
+      const btn=document.createElement("button");
+      btn.textContent="Registra questo pasto";
+      btn.onclick=()=>registerMeal(type);
+      box.append(btn);
     }
-
     output.append(box);
   });
 }
 
-function registerMeal(type) {
-  const items = suggestions[type] || [];
-  if (!items.length) return;
-
-  const key = todayKey();
-  const exists = history.some(h => h.date === key && h.type === type);
-  if (exists && !confirm("Hai già registrato questo pasto oggi. Vuoi sostituirlo?")) return;
-
-  history = history.filter(h => !(h.date === key && h.type === type));
-  history.push({
-    date:key,
-    type,
-    foods:items.map(f => f.name)
-  });
-
-  save();
-  renderDiary();
-  alert("Pasto salvato nel diario! ❤️");
-}
-
-function renderDiary() {
-  const today = todayKey();
-  $("today").textContent = dateLabel(today);
-
-  const entries = history.filter(h => h.date === today);
-  const diary = $("diary");
-  diary.replaceChildren();
-
-  if (!entries.length) {
-    diary.innerHTML = '<p class="empty">Non hai ancora registrato pasti oggi.</p>';
-    return;
+async function registerMeal(type){
+  const items=suggestions[type]||[];
+  if(!items.length) return;
+  const {error}=await db.from("meals").upsert({
+    household_id:householdId,
+    meal_date:todayKey(),
+    meal_type:type,
+    foods:items.map(f=>f.name)
+  },{onConflict:"household_id,meal_date,meal_type"});
+  if(error) alert("Non è stato possibile registrare il pasto: "+error.message);
+  else{
+    alert("Pasto registrato nella dispensa condivisa! ❤️");
+    await loadData();
   }
-
-  ["pranzo","cena"].forEach(type => {
-    const entry = entries.find(h => h.type === type);
-    if (!entry) return;
-    const p = document.createElement("p");
-    p.textContent = (type === "pranzo" ? "☀️ Pranzo: " : "🌙 Cena: ") + entry.foods.join(", ");
-    diary.append(p);
-  });
 }
 
-function renderHistory() {
-  const area = $("history");
+function renderDiary(){
+  const today=todayKey();
+  $("today").textContent=dateLabel(today);
+  const area=$("diary");
   area.replaceChildren();
-
-  if (!history.length) {
-    area.innerHTML = '<p class="empty">I tuoi pasti registrati appariranno qui.</p>';
+  const entries=history.filter(h=>h.meal_date===today);
+  if(!entries.length){
+    area.textContent="Non avete ancora registrato pasti oggi.";
+    area.className="muted";
     return;
   }
-
-  [...history].sort((a,b) => b.date.localeCompare(a.date)).forEach(h => {
-    const p = document.createElement("p");
-    p.textContent = `${dateLabel(h.date)} — ${h.type === "pranzo" ? "Pranzo" : "Cena"}: ${h.foods.join(", ")}`;
+  area.className="";
+  ["pranzo","cena"].forEach(type=>{
+    const entry=entries.find(h=>h.meal_type===type);
+    if(!entry) return;
+    const p=document.createElement("p");
+    p.textContent=(type==="pranzo"?"☀️ Pranzo: ":"🌙 Cena: ")+entry.foods.join(", ");
     area.append(p);
   });
 }
 
-function render() {
+function renderHistory(){
+  const area=$("history");
+  area.replaceChildren();
+  if(!history.length){
+    area.textContent="Lo storico dei pasti apparirà qui.";
+    area.className="muted";
+    return;
+  }
+  area.className="";
+  history.forEach(h=>{
+    const p=document.createElement("div");
+    p.className="entry";
+    p.textContent=dateLabel(h.meal_date)+" — "+(h.meal_type==="pranzo"?"Pranzo":"Cena")+": "+h.foods.join(", ");
+    area.append(p);
+  });
+}
+
+function render(){
   renderFoods();
   renderDiary();
   renderHistory();
 }
 
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(console.error);
-  });
-}
+$("loginBtn").onclick=login;
+$("logoutBtn").onclick=logout;
+$("addBtn").onclick=addFood;
+$("generateBtn").onclick=generate;
 
-render();
+db.auth.onAuthStateChange((event,session)=>{
+  if(session?.user){
+    if(event==="SIGNED_IN" || event==="INITIAL_SESSION") {
+      startApp(session.user);
+    }
+  }else if(event==="SIGNED_OUT"){
+    householdId=null;
+    showLogin();
+  }
+});
+
+(async()=>{
+  const {data:{session}}=await db.auth.getSession();
+  if(session?.user) await startApp(session.user);
+})();
 </script>
 </body>
 </html>
+
