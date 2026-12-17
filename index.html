@@ -1,0 +1,328 @@
+
+<!-- FILE: index.html -->
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#527d60">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cosa mangiamo?">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Cosa mangiamo?</title>
+<style>
+:root {
+  --green:#527d60;
+  --dark:#31533b;
+  --bg:#f4f6f1;
+  --white:#fff;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--bg);
+  color:#303a32;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+header {
+  background:var(--green);
+  color:white;
+  padding:35px 22px 27px;
+  border-radius:0 0 25px 25px;
+}
+header h1 {margin:0;font-size:29px}
+header p {margin:7px 0 0;opacity:.9}
+main {max-width:650px;margin:auto;padding:17px}
+.card {
+  background:white;
+  border-radius:17px;
+  padding:19px;
+  margin-bottom:16px;
+  box-shadow:0 3px 12px #253c2510;
+}
+h2 {font-size:19px;margin:0 0 14px}
+input,select {
+  width:100%;
+  padding:13px;
+  border:1px solid #dce3da;
+  border-radius:10px;
+  background:white;
+  font-size:16px;
+  margin:5px 0 10px;
+}
+button {
+  background:var(--green);
+  color:white;
+  border:0;
+  padding:12px 16px;
+  border-radius:10px;
+  font-size:15px;
+  font-weight:600;
+  cursor:pointer;
+}
+button.secondary {background:#e8efe7;color:var(--dark)}
+button.delete {background:#f8e9e6;color:#a3473b}
+button:active {opacity:.8}
+.full {width:100%}
+.meal {
+  background:#edf4ec;
+  border-radius:13px;
+  padding:15px;
+  margin-top:12px;
+}
+.meal h3 {margin:0 0 10px;color:var(--dark)}
+.meal ul {padding-left:22px}
+.foodrow {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  border-bottom:1px solid #eee;
+  padding:10px 0;
+}
+.foodrow:last-child {border:0}
+.foodrow small {color:#777}
+.empty {color:#818981;font-size:14px}
+.actions {display:flex;gap:8px;flex-wrap:wrap}
+.actions button {flex:1}
+.date {color:#718071;font-size:14px}
+footer {text-align:center;color:#8a9389;font-size:12px;padding:12px 0 30px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🥑 Cosa mangiamo?</h1>
+  <p>Le idee per i tuoi pasti, ogni giorno.</p>
+</header>
+
+<main>
+<section class="card">
+  <h2>🎲 Cosa mangiamo oggi?</h2>
+  <p class="date" id="today"></p>
+  <button class="full" onclick="generate()">Suggerisci pranzo e cena</button>
+  <div id="suggestions"></div>
+</section>
+
+<section class="card">
+  <h2>🧺 La mia dispensa</h2>
+  <input id="foodName" placeholder="Inserisci un prodotto...">
+  <select id="foodType">
+    <option value="entrambi">Disponibile per pranzo e cena</option>
+    <option value="pranzo">Solo pranzo</option>
+    <option value="cena">Solo cena</option>
+  </select>
+  <button class="full" onclick="addFood()">+ Aggiungi prodotto</button>
+  <div id="foodList" style="margin-top:12px"></div>
+</section>
+
+<section class="card">
+  <h2>📔 Il mio diario</h2>
+  <div id="diary"></div>
+</section>
+
+<section class="card">
+  <h2>📚 Storico</h2>
+  <div id="history"></div>
+</section>
+
+<footer>Cosa mangiamo? · Il tuo diario in cucina ❤️</footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const read = (key, fallback) => {
+  try { return JSON.parse(localStorage.getItem(key)) || fallback; }
+  catch { return fallback; }
+};
+
+let foods = read("cm_foods", []);
+let history = read("cm_history", []);
+let suggestions = {};
+
+function save() {
+  localStorage.setItem("cm_foods", JSON.stringify(foods));
+  localStorage.setItem("cm_history", JSON.stringify(history));
+}
+
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+
+function dateLabel(key) {
+  return new Date(key + "T12:00:00").toLocaleDateString("it-IT", {
+    weekday:"long", day:"numeric", month:"long", year:"numeric"
+  });
+}
+
+function addFood() {
+  const name = $("foodName").value.trim();
+  if (!name) return alert("Scrivi il nome di un prodotto.");
+  if (foods.some(f => f.name.toLowerCase() === name.toLowerCase()))
+    return alert("Questo prodotto è già presente.");
+
+  foods.push({id:Date.now()+Math.random(),name,type:$("foodType").value});
+  $("foodName").value = "";
+  save();
+  render();
+}
+
+function removeFood(id) {
+  foods = foods.filter(f => f.id !== id);
+  save();
+  render();
+}
+
+function renderFoods() {
+  const list = $("foodList");
+  list.replaceChildren();
+
+  if (!foods.length) {
+    list.innerHTML = '<p class="empty">La tua dispensa è ancora vuota. Aggiungi i tuoi primi prodotti!</p>';
+    return;
+  }
+
+  foods.forEach(f => {
+    const row = document.createElement("div");
+    row.className = "foodrow";
+    const info = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = f.name;
+    const small = document.createElement("small");
+    small.textContent = " · " + (f.type === "entrambi" ? "Pranzo e cena" : f.type);
+    info.append(name,small);
+
+    const btn = document.createElement("button");
+    btn.className = "delete";
+    btn.textContent = "Elimina";
+    btn.onclick = () => removeFood(f.id);
+    row.append(info,btn);
+    list.append(row);
+  });
+}
+
+function pick(type) {
+  const available = foods.filter(f => f.type === type || f.type === "entrambi");
+  if (!available.length) return [];
+  const shuffled = [...available].sort(() => Math.random() - .5);
+  return shuffled.slice(0, Math.min(3, shuffled.length));
+}
+
+function generate() {
+  suggestions = {pranzo:pick("pranzo"), cena:pick("cena")};
+  renderSuggestions();
+}
+
+function renderSuggestions() {
+  const output = $("suggestions");
+  output.replaceChildren();
+
+  ["pranzo","cena"].forEach(type => {
+    const items = suggestions[type] || [];
+    const box = document.createElement("div");
+    box.className = "meal";
+
+    const title = document.createElement("h3");
+    title.textContent = type === "pranzo" ? "☀️ Pranzo" : "🌙 Cena";
+    box.append(title);
+
+    if (!items.length) {
+      const p = document.createElement("p");
+      p.className = "empty";
+      p.textContent = "Aggiungi prodotti disponibili per questo pasto.";
+      box.append(p);
+    } else {
+      const ul = document.createElement("ul");
+      items.forEach(f => {
+        const li = document.createElement("li");
+        li.textContent = f.name;
+        ul.append(li);
+      });
+      box.append(ul);
+
+      const register = document.createElement("button");
+      register.textContent = "Ho mangiato questo!";
+      register.onclick = () => registerMeal(type);
+      box.append(register);
+    }
+
+    output.append(box);
+  });
+}
+
+function registerMeal(type) {
+  const items = suggestions[type] || [];
+  if (!items.length) return;
+
+  const key = todayKey();
+  const exists = history.some(h => h.date === key && h.type === type);
+  if (exists && !confirm("Hai già registrato questo pasto oggi. Vuoi sostituirlo?")) return;
+
+  history = history.filter(h => !(h.date === key && h.type === type));
+  history.push({
+    date:key,
+    type,
+    foods:items.map(f => f.name)
+  });
+
+  save();
+  renderDiary();
+  alert("Pasto salvato nel diario! ❤️");
+}
+
+function renderDiary() {
+  const today = todayKey();
+  $("today").textContent = dateLabel(today);
+
+  const entries = history.filter(h => h.date === today);
+  const diary = $("diary");
+  diary.replaceChildren();
+
+  if (!entries.length) {
+    diary.innerHTML = '<p class="empty">Non hai ancora registrato pasti oggi.</p>';
+    return;
+  }
+
+  ["pranzo","cena"].forEach(type => {
+    const entry = entries.find(h => h.type === type);
+    if (!entry) return;
+    const p = document.createElement("p");
+    p.textContent = (type === "pranzo" ? "☀️ Pranzo: " : "🌙 Cena: ") + entry.foods.join(", ");
+    diary.append(p);
+  });
+}
+
+function renderHistory() {
+  const area = $("history");
+  area.replaceChildren();
+
+  if (!history.length) {
+    area.innerHTML = '<p class="empty">I tuoi pasti registrati appariranno qui.</p>';
+    return;
+  }
+
+  [...history].sort((a,b) => b.date.localeCompare(a.date)).forEach(h => {
+    const p = document.createElement("p");
+    p.textContent = `${dateLabel(h.date)} — ${h.type === "pranzo" ? "Pranzo" : "Cena"}: ${h.foods.join(", ")}`;
+    area.append(p);
+  });
+}
+
+function render() {
+  renderFoods();
+  renderDiary();
+  renderHistory();
+}
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(console.error);
+  });
+}
+
+render();
+</script>
+</body>
+</html>
