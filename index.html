@@ -312,6 +312,7 @@ function pick(type, excludePasta = false) {
 }
 
 
+
 function generate() {
   const lunch = foods.filter(f =>
     f.availability === "pranzo" || f.availability === "entrambi"
@@ -321,38 +322,59 @@ function generate() {
     f.availability === "cena" || f.availability === "entrambi"
   );
 
-  const isPasta = f =>
-    (f.category || "").trim().toLowerCase() === "pasta";
+  const categorieDaNonRipetere = [
+    "pasta",
+    "pizza",
+    "riso"
+  ];
 
-  // Crea tutte le combinazioni possibili
   const combinations = [];
 
   lunch.forEach(l => {
     dinner.forEach(d => {
-      // Mai pasta sia a pranzo che a cena
-      if (!(isPasta(l) && isPasta(d))) {
-        combinations.push({ pranzo: l, cena: d });
-      }
+
+      // Non proporre lo stesso alimento due volte
+      if (l.id === d.id) return;
+
+      const lunchCategory =
+        (l.category || "Altro").trim().toLowerCase();
+
+      const dinnerCategory =
+        (d.category || "Altro").trim().toLowerCase();
+
+      // Non abbinare Pasta, Pizza e Riso tra loro
+      if (
+        categorieDaNonRipetere.includes(lunchCategory) &&
+        categorieDaNonRipetere.includes(dinnerCategory)
+      ) return;
+
+      combinations.push({
+        pranzo: l,
+        cena: d
+      });
     });
   });
 
-  // Mescola casualmente le combinazioni
-  combinations.sort(() => Math.random() - 0.5);
-
-  if (!combinations.length) {
-    suggestions = { pranzo: [], cena: [] };
+  // Se non ci sono combinazioni disponibili
+  if (combinations.length === 0) {
+    suggestions = null;
     renderSuggestions();
     return;
   }
 
-  suggestions = combinations[0];
+  // Estrazione casuale
+  const selected = combinations[
+    Math.floor(Math.random() * combinations.length)
+  ];
+
   suggestions = {
-    pranzo: [suggestions.pranzo],
-    cena: [suggestions.cena]
+    pranzo: [selected.pranzo],
+    cena: [selected.cena]
   };
 
   renderSuggestions();
 }
+
 
 
 function generate(){
