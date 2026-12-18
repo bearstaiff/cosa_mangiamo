@@ -108,7 +108,7 @@ footer{text-align:center;color:#8a9389;font-size:12px;padding:15px}
 </div>
 </main>
 
-<footer>Cosa mangiamo? · AllieSoft v. 4.1 </footer>
+<footer>Cosa mangiamo? · AllieSoft v. 4.2 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -313,59 +313,53 @@ function pick(type, excludePasta = false) {
 
 
 
+
 function generate() {
+  const categorieDaEvitare = ["pasta", "pizza", "riso"];
+
+  const normalizza = valore =>
+    String(valore || "Altro").trim().toLowerCase();
+
   const lunch = foods.filter(f =>
-    f.availability === "pranzo" || f.availability === "entrambi"
+    ["pranzo", "entrambi"].includes(normalizza(f.availability))
   );
 
   const dinner = foods.filter(f =>
-    f.availability === "cena" || f.availability === "entrambi"
+    ["cena", "entrambi"].includes(normalizza(f.availability))
   );
-
-  const categorieDaNonRipetere = [
-    "pasta",
-    "pizza",
-    "riso"
-  ];
 
   const combinations = [];
 
-  lunch.forEach(l => {
-    dinner.forEach(d => {
+  for (const l of lunch) {
+    for (const d of dinner) {
 
-      // Non proporre lo stesso alimento due volte
-      if (l.id === d.id) return;
+      if (String(l.id) === String(d.id)) continue;
 
-      const lunchCategory =
-        (l.category || "Altro").trim().toLowerCase();
+      const catPranzo = normalizza(l.category);
+      const catCena = normalizza(d.category);
 
-      const dinnerCategory =
-        (d.category || "Altro").trim().toLowerCase();
-
-      // Non abbinare Pasta, Pizza e Riso tra loro
+      // Se uno è Pasta, Pizza o Riso,
+      // anche l'altro non può appartenere a queste categorie.
       if (
-        categorieDaNonRipetere.includes(lunchCategory) &&
-        categorieDaNonRipetere.includes(dinnerCategory)
-      ) return;
+        categorieDaEvitare.includes(catPranzo) &&
+        categorieDaEvitare.includes(catCena)
+      ) continue;
 
       combinations.push({
         pranzo: l,
         cena: d
       });
-    });
-  });
+    }
+  }
 
-  // Se non ci sono combinazioni disponibili
   if (combinations.length === 0) {
     suggestions = null;
     renderSuggestions();
     return;
   }
 
-  // Estrazione casuale
-  const selected = combinations[
-    Math.floor(Math.random() * combinations.length)
-  ];
+  const selected =
+    combinations[Math.floor(Math.random() * combinations.length)];
 
   suggestions = {
     pranzo: [selected.pranzo],
@@ -375,12 +369,6 @@ function generate() {
   renderSuggestions();
 }
 
-
-
-function generate(){
-  suggestions={pranzo:pick("pranzo"),cena:pick("cena")};
-  renderSuggestions();
-}
 
 
 function renderSuggestions() {
