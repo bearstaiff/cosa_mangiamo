@@ -105,19 +105,10 @@ footer{text-align:center;color:#8a9389;font-size:12px;padding:15px}
 <div id="suggestions"></div>
 </section>
 
-<section class="card">
-<h2>📔 Il nostro diario</h2>
-<div id="diary"></div>
-</section>
-
-<section class="card">
-<h2>📚 Storico condiviso</h2>
-<div id="history"></div>
-</section>
 </div>
 </main>
 
-<footer>Cosa mangiamo? · AllieSoft v. 3.1 </footer>
+<footer>Cosa mangiamo? · AllieSoft v. 4.0 </footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -407,65 +398,8 @@ function renderSuggestions() {
   });
 }
 
-
-async function registerMeal(type){
-  const items=suggestions[type]||[];
-  if(!items.length) return;
-  const {error}=await db.from("meals").upsert({
-    household_id:householdId,
-    meal_date:todayKey(),
-    meal_type:type,
-    foods:items.map(f=>f.name)
-  },{onConflict:"household_id,meal_date,meal_type"});
-  if(error) alert("Non è stato possibile registrare il pasto: "+error.message);
-  else{
-    alert("Pasto registrato nella dispensa condivisa! ❤️");
-    await loadData();
-  }
-}
-
-function renderDiary(){
-  const today=todayKey();
-  $("today").textContent=dateLabel(today);
-  const area=$("diary");
-  area.replaceChildren();
-  const entries=history.filter(h=>h.meal_date===today);
-  if(!entries.length){
-    area.textContent="Non avete ancora registrato pasti oggi.";
-    area.className="muted";
-    return;
-  }
-  area.className="";
-  ["pranzo","cena"].forEach(type=>{
-    const entry=entries.find(h=>h.meal_type===type);
-    if(!entry) return;
-    const p=document.createElement("p");
-    p.textContent=(type==="pranzo"?"☀️ Pranzo: ":"🌙 Cena: ")+entry.foods.join(", ");
-    area.append(p);
-  });
-}
-
-function renderHistory(){
-  const area=$("history");
-  area.replaceChildren();
-  if(!history.length){
-    area.textContent="Lo storico dei pasti apparirà qui.";
-    area.className="muted";
-    return;
-  }
-  area.className="";
-  history.forEach(h=>{
-    const p=document.createElement("div");
-    p.className="entry";
-    p.textContent=dateLabel(h.meal_date)+" — "+(h.meal_type==="pranzo"?"Pranzo":"Cena")+": "+h.foods.join(", ");
-    area.append(p);
-  });
-}
-
 function render(){
   renderFoods();
-  renderDiary();
-  renderHistory();
 }
 
 $("loginBtn").onclick=login;
