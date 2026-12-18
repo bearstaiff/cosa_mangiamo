@@ -87,6 +87,7 @@ footer{text-align:center;color:#8a9389;font-size:12px;padding:15px}
   <option value="Pesce">Pesce</option>
   <option value="Uova">Uova</option>
   <option value="Verdure">Verdure</option>
+  <option value="Contorno">Contorno</option>
   <option value="Legumi">Legumi</option>
   <option value="Altro">Altro</option>
 </select>
@@ -111,7 +112,7 @@ footer{text-align:center;color:#8a9389;font-size:12px;padding:15px}
 </div>
 </main>
 
-<footer>Cosa mangiamo? v. 4.5 · AllieSoft</footer>
+<footer>Cosa mangiamo? v. 4.6 · AllieSoft</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -331,26 +332,26 @@ function generate() {
   const normalizza = valore =>
     String(valore || "Altro").trim().toLowerCase();
 
-  const lunch = foods.filter(f =>
-    ["pranzo", "entrambi"].includes(normalizza(f.availability))
-  );
+  const disponibilePer = (food, type) =>
+    ["entrambi", type].includes(normalizza(food.availability));
 
-  const dinner = foods.filter(f =>
-    ["cena", "entrambi"].includes(normalizza(f.availability))
-  );
+  // I contorni non devono mai essere estratti come piatto principale.
+  const piatti = foods.filter(f => normalizza(f.category) !== "contorno");
+
+  const lunch = piatti.filter(f => disponibilePer(f, "pranzo"));
+  const dinner = piatti.filter(f => disponibilePer(f, "cena"));
 
   const combinations = [];
 
   for (const l of lunch) {
     for (const d of dinner) {
-
       if (String(l.id) === String(d.id)) continue;
 
       const catPranzo = normalizza(l.category);
       const catCena = normalizza(d.category);
 
-      // Se uno è Pasta, Pizza o Riso,
-      // anche l'altro non può appartenere a queste categorie.
+      // Evita di abbinare due piatti entrambi appartenenti
+      // alle categorie Pasta, Pizza o Riso.
       if (
         categorieDaEvitare.includes(catPranzo) &&
         categorieDaEvitare.includes(catCena)
@@ -372,14 +373,38 @@ function generate() {
   const selected =
     combinations[Math.floor(Math.random() * combinations.length)];
 
+  // Estrae casualmente un contorno compatibile con il pasto.
+  function estraiContorno(type) {
+    const contorni = foods.filter(f =>
+      normalizza(f.category) === "contorno" &&
+      disponibilePer(f, type)
+    );
+
+    if (!contorni.length) return null;
+
+    return contorni[Math.floor(Math.random() * contorni.length)];
+  }
+
+  const pranzo = selected.pranzo;
+  const cena = selected.cena;
+
   suggestions = {
-    pranzo: [selected.pranzo],
-    cena: [selected.cena]
+    pranzo: {
+      piatto: pranzo,
+      contorno: normalizza(pranzo.category) === "carne"
+        ? estraiContorno("pranzo")
+        : null
+    },
+    cena: {
+      piatto: cena,
+      contorno: normalizza(cena.category) === "carne"
+        ? estraiContorno("cena")
+        : null
+    }
   };
 
   renderSuggestions();
 }
-
 
 
 function renderSuggestions() {
@@ -387,36 +412,62 @@ function renderSuggestions() {
   output.replaceChildren();
 
   ["pranzo", "cena"].forEach(type => {
-    const items = suggestions?.[type] || [];
+    const meal = suggestions?.[type];
     const box = document.createElement("div");
     box.className = "meal";
 
     const title = document.createElement("h3");
-    title.textContent = type === "pranzo"
-      ? "☀️ Pranzo"
-      : "🌙 Cena";
-
+    title.textContent = type === "pranzo" ? "☀️ Pranzo" : "🌙 Cena";
     box.append(title);
 
-    if (!items.length) {
+    if (!meal) {
       const p = document.createElement("p");
       p.className = "muted";
       p.textContent =
         "Non ci sono combinazioni disponibili. Aggiungi altri prodotti o categorie.";
       box.append(p);
     } else {
+      // Piatto principale
       const name = document.createElement("h2");
-      name.textContent = items[0].name;
+      name.textContent = meal.piatto.name;
       box.append(name);
 
       const category = document.createElement("p");
       category.className = "muted";
-      category.textContent = items[0].category || "Altro";
+      category.textContent = meal.piatto.category || "Altro";
       box.append(category);
+
+      // Il contorno viene mostrato solo se il piatto principale è carne.
+      if (meal.contorno) {
+        const side = document.createElement("div");
+        side.style.marginTop = "12px";
+        side.style.paddingTop = "12px";
+        side.style.borderTop = "1px solid #dce3da";
+
+        const sideTitle = document.createElement("strong");
+        sideTitle.textContent = "🥗 Contorno";
+
+        const sideName = document.createElement("p");
+        sideName.style.margin = "7px 0 0";
+        sideName.textContent = meal.contorno.name;
+
+        side.append(sideTitle, sideName);
+        box.append(side);
+      } else if (normalizzaCategoriaCarne(meal.piatto.category)) {
+        const warning = document.createElement("p");
+        warning.className = "muted";
+        warning.textContent =
+          "Nessun contorno disponibile per questo pasto.";
+        box.append(warning);
+      }
     }
 
     output.append(box);
   });
+}
+
+function normalizzaCategoriaCarne(category) {
+  return String(category || "").trim().toLowerCase() === "carne";
 }
 
 function render(){
