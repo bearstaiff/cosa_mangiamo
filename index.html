@@ -320,55 +320,93 @@ function pick(type, excludePasta = false) {
   return [chosen];
 }
 
-function generate() {
-  suggestions.pranzo = pick("pranzo");
-  
-  const lunchIsPasta =
-    suggestions.pranzo.some(f => f.category === "Pasta");
 
-  suggestions.cena = pick("cena", lunchIsPasta);
+function generate() {
+  const lunch = foods.filter(f =>
+    f.availability === "pranzo" || f.availability === "entrambi"
+  );
+
+  const dinner = foods.filter(f =>
+    f.availability === "cena" || f.availability === "entrambi"
+  );
+
+  const isPasta = f =>
+    (f.category || "").trim().toLowerCase() === "pasta";
+
+  // Crea tutte le combinazioni possibili
+  const combinations = [];
+
+  lunch.forEach(l => {
+    dinner.forEach(d => {
+      // Mai pasta sia a pranzo che a cena
+      if (!(isPasta(l) && isPasta(d))) {
+        combinations.push({ pranzo: l, cena: d });
+      }
+    });
+  });
+
+  // Mescola casualmente le combinazioni
+  combinations.sort(() => Math.random() - 0.5);
+
+  if (!combinations.length) {
+    suggestions = { pranzo: [], cena: [] };
+    renderSuggestions();
+    return;
+  }
+
+  suggestions = combinations[0];
+  suggestions = {
+    pranzo: [suggestions.pranzo],
+    cena: [suggestions.cena]
+  };
 
   renderSuggestions();
 }
+
 
 function generate(){
   suggestions={pranzo:pick("pranzo"),cena:pick("cena")};
   renderSuggestions();
 }
 
-function renderSuggestions(){
-  const output=$("suggestions");
+
+function renderSuggestions() {
+  const output = $("suggestions");
   output.replaceChildren();
 
-  ["pranzo","cena"].forEach(type=>{
-    const items=suggestions[type]||[];
-    const box=document.createElement("div");
-    box.className="meal";
-    const h=document.createElement("h3");
-    h.textContent=type==="pranzo"?"☀️ Pranzo":"🌙 Cena";
-    box.append(h);
+  ["pranzo", "cena"].forEach(type => {
+    const items = suggestions[type] || [];
+    const box = document.createElement("div");
+    box.className = "meal";
 
-    if(!items.length){
-      const p=document.createElement("p");
-      p.className="muted";
-      p.textContent="Non ci sono ancora prodotti per questo pasto.";
+    const title = document.createElement("h3");
+    title.textContent = type === "pranzo"
+      ? "☀️ Pranzo"
+      : "🌙 Cena";
+
+    box.append(title);
+
+    if (!items.length) {
+      const p = document.createElement("p");
+      p.className = "muted";
+      p.textContent =
+        "Non ci sono combinazioni disponibili. Aggiungi altri prodotti o categorie.";
       box.append(p);
-    }else{
-      const ul=document.createElement("ul");
-      items.forEach(f=>{
-        const li=document.createElement("li");
-        li.textContent=f.name;
-        ul.append(li);
-      });
-      box.append(ul);
-      const btn=document.createElement("button");
-      btn.textContent="Registra questo pasto";
-      btn.onclick=()=>registerMeal(type);
-      box.append(btn);
+    } else {
+      const name = document.createElement("h2");
+      name.textContent = items[0].name;
+      box.append(name);
+
+      const category = document.createElement("p");
+      category.className = "muted";
+      category.textContent = items[0].category || "Altro";
+      box.append(category);
     }
+
     output.append(box);
   });
 }
+
 
 async function registerMeal(type){
   const items=suggestions[type]||[];
