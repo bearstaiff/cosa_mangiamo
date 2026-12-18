@@ -75,6 +75,20 @@ footer{text-align:center;color:#8a9389;font-size:12px;padding:15px}
 <option value="pranzo">Solo pranzo</option>
 <option value="cena">Solo cena</option>
 </select>
+  
+  <!--added foodCategory-->
+<select id="foodCategory">
+  <option value="Pasta">Pasta</option>
+  <option value="Riso">Riso</option>
+  <option value="Carne">Carne</option>
+  <option value="Pesce">Pesce</option>
+  <option value="Uova">Uova</option>
+  <option value="Verdure">Verdure</option>
+  <option value="Legumi">Legumi</option>
+  <option value="Altro">Altro</option>
+</select>
+   <!--end added foodCategory-->
+  
 <button class="full" id="addBtn">Aggiungi alla dispensa</button>
 <p id="foodError" class="muted"></p>
 </section>
@@ -225,6 +239,15 @@ async function startApp(user){
 }
 
 async function addFood(){
+
+  //Logica per foodType
+  const {error} = await db.from("foods").insert({
+  household_id: householdId,
+  name,
+  availability: $("foodType").value,
+  category: $("foodCategory").value
+});
+
   const name = $("foodName").value.trim();
   if(!name) return showError("Inserisci un prodotto.","foodError");
   if(foods.some(f=>f.name.toLowerCase()===name.toLowerCase()))
@@ -268,7 +291,7 @@ function renderFoods(){
     const row=document.createElement("div");
     row.className="foodrow";
     const name=document.createElement("span");
-    name.textContent=f.name+" · "+(f.availability==="entrambi"?"Pranzo e cena":f.availability);
+    name.textContent = f.name + " (" + (f.category || "Altro") + ")";
     const btn=document.createElement("button");
     btn.className="danger";
     btn.textContent="Elimina";
@@ -278,14 +301,34 @@ function renderFoods(){
   });
 }
 
-function pick(type){
-  const available=foods.filter(f=>f.availability===type||f.availability==="entrambi");
-  const shuffled=[...available];
-  for(let i=shuffled.length-1;i>0;i--){
-    const j=Math.floor(Math.random()*(i+1));
-    [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
+
+function pick(type, excludePasta = false) {
+  let available = foods.filter(f =>
+    f.availability === type || f.availability === "entrambi"
+  );
+
+  if (excludePasta) {
+    available = available.filter(f => f.category !== "Pasta");
   }
-  return shuffled.slice(0,Math.min(3,shuffled.length));
+
+  if (!available.length) return [];
+
+  const chosen = available[
+    Math.floor(Math.random() * available.length)
+  ];
+
+  return [chosen];
+}
+
+function generate() {
+  suggestions.pranzo = pick("pranzo");
+  
+  const lunchIsPasta =
+    suggestions.pranzo.some(f => f.category === "Pasta");
+
+  suggestions.cena = pick("cena", lunchIsPasta);
+
+  renderSuggestions();
 }
 
 function generate(){
