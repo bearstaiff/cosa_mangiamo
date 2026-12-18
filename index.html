@@ -1,5 +1,3 @@
-
-
 <!DOCTYPE html>
 <html lang="it">
 <head>
@@ -230,33 +228,41 @@ async function startApp(user){
 }
 
 async function addFood(){
-
-  //Logica per foodType
-  const {error} = await db.from("foods").insert({
-  household_id: householdId,
-  name,
-  availability: $("foodType").value,
-  category: $("foodCategory").value
-});
-
   const name = $("foodName").value.trim();
-  if(!name) return showError("Inserisci un prodotto.","foodError");
-  if(foods.some(f=>f.name.toLowerCase()===name.toLowerCase()))
-    return showError("Questo prodotto è già presente.","foodError");
+
+  if(!name){
+    showError("Inserisci un prodotto.", "foodError");
+    return;
+  }
+
+  if(!householdId){
+    showError("La dispensa non è collegata. Esci e accedi di nuovo.", "foodError");
+    return;
+  }
+
+  if(foods.some(f => String(f.name).toLowerCase() === name.toLowerCase())){
+    showError("Questo prodotto è già presente.", "foodError");
+    return;
+  }
 
   $("addBtn").disabled = true;
+  showError("", "foodError");
+
   try{
-    const {error} = await db.from("foods").insert({
-      household_id:householdId,
-      name,
-      availability:$("foodType").value
+    const { error } = await db.from("foods").insert({
+      household_id: householdId,
+      name: name,
+      availability: $("foodType").value,
+      category: $("foodCategory").value
     });
+
     if(error) throw error;
-    $("foodName").value="";
-    showError("Prodotto aggiunto!","foodError");
+
+    $("foodName").value = "";
+    showError("Prodotto aggiunto!", "foodError");
     await loadData();
   }catch(e){
-    showError("Errore: "+e.message,"foodError");
+    showError("Errore: " + (e.message || "impossibile aggiungere il prodotto"), "foodError");
   }finally{
     $("addBtn").disabled = false;
   }
@@ -376,7 +382,7 @@ function renderSuggestions() {
   output.replaceChildren();
 
   ["pranzo", "cena"].forEach(type => {
-    const items = suggestions[type] || [];
+    const items = suggestions?.[type] || [];
     const box = document.createElement("div");
     box.className = "meal";
 
@@ -435,4 +441,3 @@ db.auth.onAuthStateChange((event,session)=>{
 </script>
 </body>
 </html>
-
